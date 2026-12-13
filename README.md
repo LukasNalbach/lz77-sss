@@ -20,8 +20,8 @@ string synchronizing sets [2], described in [3], together with command-line tool
 
 ## Build
 
-Requirements: a C++23 compiler, CMake 3.21 or later, git and Intel TBB (`libtbb-dev`). Tested on Ubuntu 26.04 with
-GCC 15.2 and CMake 4.2.
+Requirements: a C++23 compiler, CMake 3.21 or later, git and, for the benchmark tools, Intel TBB (`libtbb-dev`, used by
+alz). Tested on Ubuntu 26.04 with GCC 15.2 and CMake 4.2.
 
 ```shell
 git clone https://github.com/LukasNalbach/lz77-sss.git
@@ -46,8 +46,10 @@ malloc_count and googletest) and, for the benchmarks, [alz](https://github.com/p
 | `LZ77_SSS_ENABLE_LTO` | link-time optimization of the executables (`ON`) |
 | `LZ77_SSS_LCE_DIR` | the directory of the lce sources (default: `external/lce`) |
 
-The other options (`LZ77_SSS_MARCH_NATIVE`, `LZ77_SSS_USE_MALLOC_COUNT`, ...) and the environment variables are
-described in string-utils (with the prefix `LZ77_SSS`).
+The other options (`LZ77_SSS_MARCH_NATIVE`, `LZ77_SSS_MARCH` for binaries that run on other CPUs,
+`LZ77_SSS_STATIC_RUNTIME`, `LZ77_SSS_USE_MALLOC_COUNT`, ...) and the environment variables are described in
+[string-utils](https://github.com/LukasNalbach/string-utils#options-and-environment-variables) (with the prefix
+`LZ77_SSS`).
 
 ### macOS
 
@@ -58,10 +60,9 @@ compiler comes with Xcode or the Command Line Tools, `xcode-select --install`):
 brew install cmake ninja libomp
 ```
 
-Then build as above. TBB is not needed on macOS, and the benchmark tools are only built on Linux. CMake finds `libomp`
-in Homebrew or MacPorts, or in the prefix given with `-DOpenMP_ROOT=<prefix>`; see
-[string-utils](https://github.com/LukasNalbach/string-utils#macos) for the details and the differences from Linux.
-Tested on Apple silicon with Apple Clang 21 (macOS 26).
+Then build as above. The benchmark tools are only built on Linux. CMake finds `libomp` in Homebrew or MacPorts, or in
+the prefix given with `-DOpenMP_ROOT=<prefix>`; see [string-utils](https://github.com/LukasNalbach/string-utils#macos)
+for the details and the differences from Linux. Tested on Apple silicon with Apple Clang 21 (macOS 26).
 
 ## Command-line tools
 
