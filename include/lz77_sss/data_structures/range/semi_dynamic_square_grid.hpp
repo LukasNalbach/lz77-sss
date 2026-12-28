@@ -63,7 +63,7 @@ public:
         const no_init_vector<point_t>& input_points,
         uint64_t pos_max_excl, [[maybe_unused]] uint16_t p = 1,
         uint64_t win_size = default_win_size)
-        : win_size(bench_win_size != 0 ? bench_win_size : win_size)
+        : win_size(win_size)
         , pos_max_excl(pos_max_excl)
     {
         grid_width = div_ceil(pos_max_excl, this->win_size);

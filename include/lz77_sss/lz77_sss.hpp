@@ -544,19 +544,6 @@ protected:
             omp_set_num_threads(p);
 
             if (log) {
-                if (result_log::write_rows && result_log::out.is_open()) {
-                    uint16_t transf_mode_int = qual_mode != exact ? 0 : (transf_mode + 1);
-
-                    result_log::out << "RESULT"
-                        << " text_name=" << result_log::text_name
-                        << " n=" << n
-                        << " alg=lz77_sss"
-                        << " num_threads=" << p
-                        << " tau=" << tau
-                        << " fact_mode=" << fact_mode
-                        << " transf_mode=" << transf_mode_int;
-                }
-
                 time = now();
                 if (time_start.time_since_epoch().count() == 0) time_start = time;
             }
@@ -608,15 +595,6 @@ protected:
 
                 log_construction_summary(qual_mode == exact ? "LZ77 factorization" : "approximate LZ77 factorization",
                     time_total, n, peak_bytes);
-
-                if (result_log::write_rows && result_log::out.is_open()) {
-                    result_log::out
-                        << " num_factors=" << num_fact
-                        << " comp_ratio=" << comp_ratio
-                        << " time=" << time_total
-                        << " throughput=" << throughput_in_mb_per_s(n, time_total)
-                        << " mem_peak=" << peak_bytes << std::endl;
-                }
             }
         }
 
@@ -777,7 +755,6 @@ protected:
             std::string aprx_file_name;
             std::string fact_file_name;
             bool log = false;
-            bool write_queries = result_log::queries_out.is_open();
             uint16_t p = 0;
             transform_mode transf_mode = default_transf_mode;
             range_ds_kind kind;
@@ -843,7 +820,7 @@ protected:
                 if (kind.decomposed) {
                     R = make_range_ds(kind, T, C, P, p);
 
-                    if (kind.is_static() && !write_queries) P.clear();
+                    if (kind.is_static()) P.clear();
                 } else {
                     no_init_vector<point_t> points;
                     resize_no_init(points, c);
@@ -854,7 +831,7 @@ protected:
                             .weight = P.get<2>(i) };
                     }
 
-                    if (kind.is_static() && !write_queries) P.clear();
+                    if (kind.is_static()) P.clear();
 
                     R = make_range_ds(kind, points, c, p);
                 }

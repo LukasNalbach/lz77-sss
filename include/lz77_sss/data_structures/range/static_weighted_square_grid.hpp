@@ -75,7 +75,6 @@ public:
         uint64_t pos_max_excl, uint16_t p = 1,
         uint64_t win_size = default_win_size)
     {
-        if (bench_win_size != 0) win_size = bench_win_size;
         bool sorted = true;
 
         #pragma omp parallel for num_threads(p) reduction(&& : sorted)

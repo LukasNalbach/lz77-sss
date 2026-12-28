@@ -1,10 +1,10 @@
 # LZ77-SSS
 
 This repository contains parallel algorithms that compute the Lempel-Ziv 77 (LZ77) factorization [1] of a text with
-string synchronizing sets [2], described in [3], together with command-line tools, benchmarks and tests.
+string synchronizing sets [2], described in [3], together with command-line tools and tests.
 
-- `lz77_sss::factorize_approximate` computes a 3-approximation of the LZ77 factorization (at most 3 times as many
-  factors), `lz77_sss::factorize_exact` the exact factorization and `lz77_sss::decode` the text of a factorization.
+- `lz77_sss::factorize_approximate` computes an approximation of the LZ77 factorization, `lz77_sss::factorize_exact` the
+  exact factorization and `lz77_sss::decode` the text of a factorization.
 - The text consists of bytes or of integers of 1, 4 or 8 bytes; it can be stored with fewer bits per symbol with the
   text classes of [compact-texts](https://github.com/LukasNalbach/compact-texts).
 - **ssszip** compresses files with an LZ77 factorization and a general-purpose postcompressor.
@@ -20,8 +20,7 @@ string synchronizing sets [2], described in [3], together with command-line tool
 
 ## Build
 
-Requirements: a C++23 compiler, CMake 3.21 or later, git and, for the benchmark tools, Intel TBB (`libtbb-dev`, used by
-alz). Tested on Ubuntu 26.04 with GCC 15.2 and CMake 4.2.
+Requirements: a C++23 compiler, CMake 3.21 or later and git. Tested on Ubuntu 26.04 with GCC 15.2 and CMake 4.2.
 
 ```shell
 git clone https://github.com/LukasNalbach/lz77-sss.git
@@ -32,16 +31,15 @@ cmake ..
 make
 ```
 
-The command-line tools are written to `build/cli/`, the benchmark tools to `build/bench/` and the tests to
-`build/tests/`. `cmake` downloads the submodules [lce](https://github.com/LukasNalbach/lce) (with the patch in
-[patches/](patches/)), [compact-texts](https://github.com/LukasNalbach/compact-texts),
+The command-line tools are written to `build/cli/` and the tests to `build/tests/`. `cmake` downloads the submodules
+[lce](https://github.com/LukasNalbach/lce) (with the patch in [patches/](patches/)),
+[compact-texts](https://github.com/LukasNalbach/compact-texts) and
 [string-utils](https://github.com/LukasNalbach/string-utils) (build settings, logging, memory helpers, ips4o, libsais,
-malloc_count and googletest) and, for the benchmarks, [alz](https://github.com/pdinklag/alz).
+malloc_count and googletest).
 
 | Option | Description |
 | --- | --- |
 | `LZ77_SSS_BUILD_CLI` | build the command-line tools (`ON`) |
-| `LZ77_SSS_BUILD_BENCH` | build the benchmark tools and alz (`OFF`; only on Linux) |
 | `LZ77_SSS_BUILD_TESTS` | build the tests (`ON`) |
 | `LZ77_SSS_ENABLE_LTO` | link-time optimization of the executables (`ON`) |
 | `LZ77_SSS_LCE_DIR` | the directory of the lce sources (default: `external/lce`) |
@@ -60,26 +58,36 @@ compiler comes with Xcode or the Command Line Tools, `xcode-select --install`):
 brew install cmake ninja libomp
 ```
 
-Then build as above. The benchmark tools are only built on Linux. CMake finds `libomp` in Homebrew or MacPorts, or in
-the prefix given with `-DOpenMP_ROOT=<prefix>`; see [string-utils](https://github.com/LukasNalbach/string-utils#macos)
-for the details and the differences from Linux. Tested on Apple silicon with Apple Clang 21 (macOS 26).
+Then build as above. CMake finds `libomp` in Homebrew or MacPorts, or in the prefix given with
+`-DOpenMP_ROOT=<prefix>`; see [string-utils](https://github.com/LukasNalbach/string-utils#macos) for the details and the
+differences from Linux. Tested on Apple silicon with Apple Clang 21 (macOS 26).
 
 ## Command-line tools
 
-The compression tools print their options with `-h` and take the number of threads with `-t`.
+**lz77-sss** computes and decodes factorizations. Its first argument is the mode; `lz77-sss <mode> -h` prints the options
+of a mode, and `-t` sets the number of threads.
 
-- **lz77-sss-3-aprx**, **lz77-sss-exact**, **lz77-sss-exact-smpl**: write the 3-approximation or the exact
-  factorization of a file (the latter without or with interval sampling) to `<input_file>.lz77-aprx` or
-  `<input_file>.lz77-exact`. `-enc` selects how the text is stored in memory and `-fasta` stores the header lines of a
-  FASTA file separately. `lz77-sss-exact -t 8 text.txt`
-- **lz77-sss-decode**: writes the text of a factorization. `lz77-sss-decode text.txt.lz77-exact text.out`
-- **ssszip**: compresses a file into `<input_file>.ssszip.<postcompressor>` and decompresses it with `-d`. `-pc` selects
-  the postcompressor (default: [bsc](https://github.com/IlyaGrebnov/libbsc)), which has to be installed.
-  `ssszip -t 8 text.txt`
-- **lz77-sss-bench**, **lz77-sss-bench-tau**, **gen-range-queries**, **bench-range-queries**, **zip-bench** (in
-  `build/bench/`): measure the LZ77 algorithms, the 3-approximation for different tau, the range data structures, and
-  alz, lz4, xz, 7z, gzip, bzip2, zstd and bsc. With `-m <file>`, they append `RESULT key=value ...` lines to a file.
-  `lz77-sss-bench -m results.txt text.txt 16`
+| Mode | Description |
+| --- | --- |
+| `aprx` | writes an approximation of the LZ77 factorization of a file to `<input_file>.lz77-aprx` |
+| `exact` | writes the exact factorization to `<input_file>.lz77-exact`, computed without interval samples |
+| `exact-samples` | writes the exact factorization to `<input_file>.lz77-exact`, computed with interval samples |
+| `decode` | writes the text of a factorization |
+
+```shell
+lz77-sss exact -t 8 text.txt
+lz77-sss decode text.txt.lz77-exact text.out
+```
+
+In the first three modes, `-enc` selects how the text is stored in memory, and `-fasta` stores the header lines of a
+FASTA file separately.
+
+**ssszip** compresses a file into `<input_file>.ssszip.<postcompressor>` and decompresses it with `-d`. `-pc` selects the
+postcompressor (default: [bsc](https://github.com/IlyaGrebnov/libbsc)), which has to be installed.
+
+```shell
+ssszip -t 8 text.txt
+```
 
 ## C++ usage
 

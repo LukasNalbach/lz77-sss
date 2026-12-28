@@ -25,14 +25,20 @@
  */
 
 #include <fstream>
+#include <new>
+#include <optional>
 #include <lz77_sss/inst.hpp>
 #include <lz77_sss/misc/file_decoder.hpp>
 #include <lz77_sss/misc/huffman.hpp>
 
+#include "modes.hpp"
+
+namespace {
+
 void help(std::string message)
 {
     if (message != "") std::cout << message << std::endl;
-    std::cout << "usage: lz77-sss-decode [options] <input_file> <output_file>" << std::endl;
+    std::cout << "usage: lz77-sss decode [options] <input_file> <output_file>" << std::endl;
     std::cout << " -ram          keep the whole output in memory while decoding (default: only" << std::endl;
     std::cout << "               the last 64 MiB, older parts are read back from <output_file>)" << std::endl;
     std::cout << " -t <threads>  number of threads (default: all)" << std::endl;
@@ -40,7 +46,9 @@ void help(std::string message)
     exit(-1);
 }
 
-int main(int argc, char** argv)
+}
+
+int decode(int argc, char** argv)
 {
     bool in_ram = false;
     uint16_t num_threads = omp_get_max_threads();
@@ -78,7 +86,22 @@ int main(int argc, char** argv)
     std::cout << "output: " << output_file_path << std::endl;
     uint64_t n = 0;
     input_file.read((char*) &n, 5);
-    file_decoder decoder(output_file_path, n, in_ram, num_threads);
+
+    if (!input_file.good()) {
+        std::cout << "error: <input_file> is incomplete or invalid" << std::endl;
+        exit(-1);
+    }
+
+    std::optional<file_decoder> output;
+
+    try {
+        output.emplace(output_file_path, n, in_ram, num_threads);
+    } catch (const std::bad_alloc&) {
+        std::cout << "error: not enough memory for the output (" << format_size(n) << ")" << std::endl;
+        exit(-1);
+    }
+
+    file_decoder& decoder = *output;
 
     if (!decoder.good()) {
         std::cout << "error: could not write to <output_file>" << std::endl;
@@ -96,7 +119,7 @@ int main(int argc, char** argv)
         phase_progress progress(true, n);
         uint64_t next_report = progress.grain();
 
-        while (decoder.position() < n) {
+        while (decoder.position() < n && it.good()) {
             const factor f = *it++;
 
             if (f.is_literal()) {
@@ -119,6 +142,12 @@ int main(int argc, char** argv)
 
     if (!decoder.good()) {
         std::cout << "error: writing <output_file> failed" << std::endl;
+        exit(-1);
+    }
+
+    if (!it.good()) {
+        std::cout << "error: <input_file> is incomplete or invalid, only " << format_size(decoder.position()) << " of "
+                  << format_size(n) << " have been decoded" << std::endl;
         exit(-1);
     }
 

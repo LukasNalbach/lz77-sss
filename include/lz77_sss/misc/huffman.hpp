@@ -102,7 +102,15 @@ class bit_reader {
     uint64_t buffer_len = 0;
     uint128_t acc = 0;
     uint64_t num_bits = 0;
+    bool ok = true;
     static constexpr uint64_t buffer_size = 1 << 16;
+
+    inline uint64_t fail() {
+        ok = false;
+        acc = 0;
+        num_bits = 0;
+        return 0;
+    }
 
     inline void refill() {
         if (buffer_pos + 8 <= buffer_len) {
@@ -124,6 +132,9 @@ class bit_reader {
 public:
     explicit bit_reader(std::istream& in) : in(in), buffer(buffer_size) {}
 
+    // returns false iff more bits have been requested than the stream contains
+    bool good() const { return ok; }
+
     template <typename T>
     inline T get_bit() {
         if (num_bits < 1) {
@@ -133,6 +144,7 @@ public:
                 buffer_pos = 0;
             }
             refill();
+            if (num_bits < 1) [[unlikely]] return fail();
         }
         T bit = acc >> 127;
         acc <<= 1;
@@ -149,6 +161,7 @@ public:
                 buffer_pos = 0;
             }
             refill();
+            if (num_bits < n) [[unlikely]] return fail();
         }
         uint64_t res = acc >> (128 - n);
         acc <<= n;
@@ -166,10 +179,17 @@ inline void put_elias_delta(bit_writer& out, uint64_t x) {
     out.put(x, len_x - 1);
 }
 
+// returns 0 if the stream does not contain a valid code of a 64-bit integer
 inline uint64_t get_elias_delta(bit_reader& in) {
+    static constexpr uint64_t max_zeros = std::bit_width(uint64_t { 64 }) - 1;
     uint64_t zeros = 0;
-    while (in.get_bit<uint8_t>() == 0) zeros++;
+
+    while (in.get_bit<uint8_t>() == 0) {
+        if (++zeros > max_zeros) return 0;
+    }
+
     uint64_t len_x = (1ULL << zeros) | in.get(zeros);
+    if (len_x > 64) return 0;
     if (len_x <= 1) return len_x;
     return (1ULL << (len_x - 1)) | in.get(len_x - 1);
 }
@@ -393,13 +413,13 @@ class huff_factor_iterator {
     uint64_t remaining = 0;
     uint64_t pos = 0;
     uint64_t n = 0;
+    bool ok = true;
     factor_t cur{};
 
-    void advance() {
-        if (pos >= n) return;
-
+    bool read_factor() {
         if (remaining == 0) {
             remaining = get_elias_delta(in);
+            if (remaining == 0) return false;
             len_huff.read_table(in, huff_sigma);
             dist_huff.read_table(in, huff_sigma);
         }
@@ -410,14 +430,22 @@ class huff_factor_iterator {
             cur.len = 0;
             pos += 1;
         } else {
+            if (len_class > 64) return false;
             uint64_t len = (1ULL << (len_class - 1)) | in.get(len_class - 1);
             uint64_t dist_class = dist_huff.decode(in);
+            if (dist_class == 0 || dist_class > 64) return false;
             uint64_t dist = (1ULL << (dist_class - 1)) | in.get(dist_class - 1);
+            if (dist > pos || len > n - pos) return false;
             cur.len = len;
             cur.src = pos - dist;
             pos += len;
         }
         remaining--;
+        return in.good();
+    }
+
+    void advance() {
+        if (pos < n && ok) ok = read_factor();
     }
 
 public:
@@ -430,6 +458,9 @@ public:
     huff_factor_iterator() = default;
     huff_factor_iterator(bit_reader& reader, huffman& lh, huffman& dh, uint64_t n)
         : in(reader), len_huff(lh), dist_huff(dh), n(n) { advance(); }
+
+    // returns false iff the current factor is missing because the input is incomplete or invalid
+    bool good() const { return ok; }
 
     reference operator*() const { return cur; }
     huff_factor_iterator& operator++() { advance(); return *this; }

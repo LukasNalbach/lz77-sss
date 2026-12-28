@@ -120,22 +120,6 @@ void lz77_sss::factorizer<text_t>::exact_transformer::build_P()
         P.set_parallel<1>(idx_C.sa(i), i);
     }
 
-    if (write_queries) {
-        uint64_t num_points = c;
-        result_log::queries_out.write((char*) &num_points, 8);
-
-        for (uint64_t i = 0; i < c; i++) {
-            uint64_t s_out = C[i];
-            result_log::queries_out.write((char*) &s_out, 8);
-        }
-
-        for (uint64_t i = 0; i < c; i++) {
-            struct pout_t { uint64_t x, y, weight; };
-            pout_t p_out { .x = P.get<0>(i), .y = P.get<1>(i), .weight = P.get<2>(i) };
-            result_log::queries_out.write((char*) &p_out, sizeof(pout_t));
-        }
-    }
-
     if (log) {
         record_phase_time("points", time_diff_ns(time, now()));
         std::cout << " (" << format_size(P.size_in_bytes()) << ")";
@@ -181,26 +165,7 @@ template <typename text_t>
 void lz77_sss::factorizer<text_t>::exact_transformer::insert_points_before(uint64_t& x_r, uint64_t i)
 {
     while (x_r < c && C[x_r] < i) {
-        if (write_queries) {
-            bool is_insert = true;
-            char chr = T.char_at(C[x_r]);
-            uint64_t weight = 0;
-            uint64_t x_1 = P.get<0>(x_r);
-            uint64_t x_2 = 0;
-            uint64_t y_1 = P.get<1>(x_r);
-            uint64_t y_2 = 0;
-
-            result_log::queries_out.write((char*) &is_insert, 1);
-            result_log::queries_out.write((char*) &chr, 1);
-            result_log::queries_out.write((char*) &weight, 8);
-            result_log::queries_out.write((char*) &x_1, 8);
-            result_log::queries_out.write((char*) &x_2, 8);
-            result_log::queries_out.write((char*) &y_1, 8);
-            result_log::queries_out.write((char*) &y_2, 8);
-        } else {
-            R->insert(T[C[x_r]], point_t { .x = P.get<0>(x_r), .y = P.get<1>(x_r), .weight = P.get<2>(x_r) });
-        }
-
+        R->insert(T[C[x_r]], point_t { .x = P.get<0>(x_r), .y = P.get<1>(x_r), .weight = P.get<2>(x_r) });
         x_r++;
     }
 }
@@ -259,24 +224,6 @@ bool lz77_sss::factorizer<text_t>::exact_transformer::intersect(
         }
     } else if (kind.is_static()) {
         seek_x_c(x_c, j);
-
-        if (write_queries) {
-            bool is_insert = false;
-            char chr = T.char_at(j);
-            uint64_t weight = x_c;
-            uint64_t x_1 = pa_c_iv.b;
-            uint64_t x_2 = pa_c_iv.e;
-            uint64_t y_1 = sa_c_iv.b;
-            uint64_t y_2 = sa_c_iv.e;
-
-            result_log::queries_out.write((char*) &is_insert, 1);
-            result_log::queries_out.write((char*) &chr, 1);
-            result_log::queries_out.write((char*) &weight, 8);
-            result_log::queries_out.write((char*) &x_1, 8);
-            result_log::queries_out.write((char*) &x_2, 8);
-            result_log::queries_out.write((char*) &y_1, 8);
-            result_log::queries_out.write((char*) &y_2, 8);
-        }
 
         std::tie(point, found) = R->lighter_point_in_range(
             T[j], x_c,

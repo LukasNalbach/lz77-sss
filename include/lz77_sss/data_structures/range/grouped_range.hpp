@@ -211,11 +211,10 @@ public:
 
         if constexpr (std::is_same_v<impl_t, static_weighted_square_grid>) {
             if (sorted_by_weight(P, p)) {
-                const uint64_t win_size = bench_win_size != 0 ? bench_win_size : impl_t::default_win_size;
                 std::vector<uint64_t> extents(num_groups());
                 for (uint64_t g = 0; g < num_groups(); g++) extents[g] = frq(g);
 
-                impl_t::build(std::span(R_g), std::span<const uint64_t>(extents), n, win_size, p,
+                impl_t::build(std::span(R_g), std::span<const uint64_t>(extents), n, impl_t::default_win_size, p,
                     [&](uint64_t i) { return uint64_t(grp[i]); },
                     [&](uint64_t i) { return internal_point(grp, P, i); });
 

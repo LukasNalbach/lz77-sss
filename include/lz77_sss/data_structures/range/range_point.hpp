@@ -32,5 +32,3 @@ struct __attribute__((packed)) range_point_t {
     uint40_t x, y;
     uint40_t weight;
 };
-
-inline uint64_t bench_win_size = 0;

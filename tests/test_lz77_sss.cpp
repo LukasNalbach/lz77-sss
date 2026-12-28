@@ -25,10 +25,12 @@
  */
 
 #include <gtest/gtest.h>
+#include <sstream>
 #include <unordered_set>
 #include <lz77_sss/inst.hpp>
 #include <lz77_sss/misc/fasta_interleaver.hpp>
 #include <lz77_sss/misc/file_decoder.hpp>
+#include <lz77_sss/misc/huffman.hpp>
 #include <lz77_sss/misc/text_reader.hpp>
 #include <lz77/parallel_lpf.hpp>
 
@@ -185,6 +187,67 @@ void test_file_decoder(const std::string& input) {
     EXPECT_EQ(std::filesystem::file_size(path), input.size());
     std::filesystem::remove(path);
     EXPECT_EQ(input, output) << "n=" << input.size() << " in_ram=" << in_ram << " buffer_bits=" << buffer_bits;
+}
+
+// decodes the factors in data and returns whether data is complete and valid
+bool decode_factors(const std::string& data, std::vector<lz77_sss::factor>& factors) {
+    std::istringstream in(data);
+    uint64_t n = 0;
+    in.read((char*) &n, 5);
+    bit_reader reader(in);
+    huffman len_huff, dist_huff;
+    huff_factor_iterator<lz77_sss::factor> it(reader, len_huff, dist_huff, n);
+    uint64_t pos = 0;
+
+    while (pos < n && it.good()) {
+        const lz77_sss::factor f = *it++;
+
+        if (!f.is_literal()) {
+            EXPECT_LT(f.src, pos);
+            EXPECT_LE(f.len, n - pos);
+        }
+
+        factors.emplace_back(f);
+        pos += f.text_len();
+    }
+
+    return it.good();
+}
+
+void test_huffman_coding(const std::string& input) {
+    std::string text = input;
+    std::vector<lz77_sss::factor> factorization;
+    run_approximate(text, [&](lz77_sss::factor f) { factorization.emplace_back(f); }, omp_get_max_threads());
+    std::ostringstream out;
+    huff_factor_writer writer(out, input.size());
+    for (const lz77_sss::factor& f : factorization) writer.add(f);
+    writer.finish();
+    const std::string encoded = out.str();
+
+    auto expect_prefix = [&](const std::vector<lz77_sss::factor>& factors) {
+        ASSERT_LE(factors.size(), factorization.size());
+
+        for (uint64_t i = 0; i < factors.size(); i++) {
+            const lz77_sss::factor& f = factorization[i];
+            ASSERT_EQ(factors[i].len, f.len) << "i=" << i;
+            ASSERT_EQ(uint64_t(factors[i].src), f.is_literal() ? uint64_t(f.src) & 0xFF : uint64_t(f.src)) << "i=" << i;
+        }
+    };
+
+    std::vector<lz77_sss::factor> decoded;
+    EXPECT_TRUE(decode_factors(encoded, decoded));
+    EXPECT_EQ(decoded.size(), factorization.size());
+    expect_prefix(decoded);
+
+    const uint64_t cut = std::uniform_int_distribution<uint64_t>(5, encoded.size() - 1)(gen);
+    decoded.clear();
+    EXPECT_FALSE(decode_factors(encoded.substr(0, cut), decoded)) << "size=" << encoded.size() << " cut=" << cut;
+    expect_prefix(decoded);
+
+    std::string modified = encoded;
+    modified[std::uniform_int_distribution<uint64_t>(5, encoded.size() - 1)(gen)] ^= char(std::uniform_int_distribution<int>(1, 255)(gen));
+    decoded.clear();
+    decode_factors(modified, decoded);
 }
 
 template <typename int_t>
@@ -353,6 +416,12 @@ TEST(test_lz77_sss, exact_auto) {
 TEST(test_lz77_sss, file_decoder) {
     run_fuzz("lz77-sss", {
         { "file-decoder", [](uint64_t) { test_file_decoder(random_repetitive_input<std::string>(1, 200000)); }, false },
+    }, fuzz_iterations(1000));
+}
+
+TEST(test_lz77_sss, huffman_coding) {
+    run_fuzz("lz77-sss", {
+        { "huffman-coding", [](uint64_t) { test_huffman_coding(random_repetitive_input<std::string>(1, 500000)); }, false },
     }, fuzz_iterations(1000));
 }
 

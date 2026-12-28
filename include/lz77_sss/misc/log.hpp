@@ -38,8 +38,6 @@ namespace result_log {
 inline std::string text_name;
 inline std::string path;
 inline std::ofstream out;
-inline bool write_rows = false;
-inline std::ofstream queries_out;
 
 }
 

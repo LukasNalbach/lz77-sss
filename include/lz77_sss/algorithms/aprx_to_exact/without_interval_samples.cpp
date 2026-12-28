@@ -123,8 +123,6 @@ void lz77_sss::factorizer<text_t>::exact_transformer::
                 find_close_sources(f, i, e);
             }
 
-            if (write_queries) insert_points_before(x_r, i);
-
             improve_factor_without_interval_samples(i, e, x_c, f);
 
             #ifndef NDEBUG

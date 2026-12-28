@@ -174,11 +174,10 @@ public:
 
         if constexpr (std::is_same_v<impl_t, static_weighted_square_grid>) {
             if (sorted_by_weight(P, p)) {
-                const uint64_t win_size = bench_win_size != 0 ? bench_win_size : impl_t::default_win_size;
                 std::array<uint64_t, 256> extents;
                 for (uint16_t c = 0; c < 256; c++) extents[c] = frq(c);
 
-                impl_t::build(R_c, extents, n, win_size, p,
+                impl_t::build(R_c, extents, n, impl_t::default_win_size, p,
                     [&](uint64_t i) { return chr[i]; },
                     [&](uint64_t i) { return internal_point(chr, P, i); });
 
