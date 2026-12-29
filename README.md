@@ -41,7 +41,7 @@ malloc_count and googletest).
 | --- | --- |
 | `LZ77_SSS_BUILD_CLI` | build the command-line tools (`ON`) |
 | `LZ77_SSS_BUILD_TESTS` | build the tests (`ON`) |
-| `LZ77_SSS_ENABLE_LTO` | link-time optimization of the executables (`ON`) |
+| `LZ77_SSS_ENABLE_LTO` | link-time optimization of the executables (`OFF`) |
 | `LZ77_SSS_LCE_DIR` | the directory of the lce sources (default: `external/lce`) |
 
 The other options (`LZ77_SSS_MARCH_NATIVE`, `LZ77_SSS_MARCH` for binaries that run on other CPUs,
@@ -52,7 +52,7 @@ The other options (`LZ77_SSS_MARCH_NATIVE`, `LZ77_SSS_MARCH` for binaries that r
 ### macOS
 
 Apple Clang has no OpenMP runtime; install LLVM's `libomp` and the build tools with [Homebrew](https://brew.sh) (the
-compiler comes with Xcode or the Command Line Tools, `xcode-select --install`):
+compiler comes with Xcode or the Command Line Tools, version 26 or later, `xcode-select --install`):
 
 ```shell
 brew install cmake ninja libomp

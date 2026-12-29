@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the following paper."
+type: software
+title: "LZ77-SSS"
+abstract: "Parallel exact and approximate LZ77 factorization with string synchronizing sets, and the compressor ssszip."
+authors:
+  - family-names: Nalbach
+    given-names: Lukas
+    orcid: https://orcid.org/0009-0002-2839-2969
+    affiliation: TU Dortmund University
+repository-code: https://github.com/LukasNalbach/lz77-sss
+license: MIT
+keywords:
+  - LZ77
+  - Lempel-Ziv factorization
+  - string synchronizing sets
+  - lossless compression
+preferred-citation:
+  type: conference-paper
+  title: "Practical and Space-Efficient LZ77 and LZ Pre-Compression via String Synchronizing Sets"
+  authors:
+    - family-names: Ellert
+      given-names: Jonas
+    - family-names: Nalbach
+      given-names: Lukas
+      orcid: https://orcid.org/0009-0002-2839-2969
+  year: 2027
+  collection-type: proceedings
+  collection-title: "SIAM Symposium on Algorithm Engineering and Experiments (ALENEX 2027)"
+  status: in-press
+  url: https://arxiv.org/abs/2609.30193
