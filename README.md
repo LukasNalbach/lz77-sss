@@ -1,13 +1,16 @@
 # LZ77-SSS
 
-This repository contains parallel algorithms that compute the Lempel-Ziv 77 (LZ77) factorization [1] of a text with
-string synchronizing sets [2], described in [3], together with command-line tools and tests.
+This repository contains parallel algorithms for the Lempel-Ziv 77 (LZ77) factorization [1] of a text. This
+factorization splits the text into factors, each of which is a single symbol or a copy of an earlier part of the text.
+The algorithms use string synchronizing sets [2] and are described in [3].
 
-- `lz77_sss::factorize_approximate` computes an approximation of the LZ77 factorization, `lz77_sss::factorize_exact` the
-  exact factorization and `lz77_sss::decode` the text of a factorization.
-- The text consists of bytes or of integers of 1, 4 or 8 bytes; it can be stored with fewer bits per symbol with the
-  text classes of [compact-texts](https://github.com/LukasNalbach/compact-texts).
-- **ssszip** compresses files with an LZ77 factorization and a general-purpose postcompressor.
+- The library `lz77_sss` computes the exact factorization (`factorize_exact`) or an approximation of it
+  (`factorize_approximate`). `decode` computes the text from a factorization.
+- The command-line tool **lz77-sss** computes and decodes the factorization of a file.
+- The command-line tool **ssszip** compresses files with an LZ77 factorization and a general-purpose compressor.
+
+The text can consist of bytes or of integers with 1, 4 or 8 bytes. The text classes of
+[compact-texts](https://github.com/LukasNalbach/compact-texts) can store it with fewer bits per symbol.
 
 ## Contents
 
@@ -20,7 +23,8 @@ string synchronizing sets [2], described in [3], together with command-line tool
 
 ## Build
 
-Requirements: a C++23 compiler, CMake 3.21 or later and git. Tested on Ubuntu 26.04 with GCC 15.2 and CMake 4.2.
+Requirements: a C++23 compiler, CMake 3.21 or later and git. The build was tested on Ubuntu 26.04 with GCC 15.2 and
+CMake 4.2.
 
 ```shell
 git clone https://github.com/LukasNalbach/lz77-sss.git
@@ -31,47 +35,52 @@ cmake ..
 make
 ```
 
-The command-line tools are written to `build/cli/` and the tests to `build/tests/`. `cmake` downloads the submodules
-[lce](https://github.com/LukasNalbach/lce) (with the patch in [patches/](patches/)),
-[compact-texts](https://github.com/LukasNalbach/compact-texts) and
-[string-utils](https://github.com/LukasNalbach/string-utils) (build settings, logging, memory helpers, ips4o, libsais,
-malloc_count and googletest).
+The command-line tools are written to `build/cli/` and the tests to `build/tests/`. `cmake` downloads these submodules:
 
-| Option | Description |
-| --- | --- |
-| `LZ77_SSS_BUILD_CLI` | build the command-line tools (`ON`) |
-| `LZ77_SSS_BUILD_TESTS` | build the tests (`ON`) |
-| `LZ77_SSS_ENABLE_LTO` | link-time optimization of the executables (`OFF`) |
-| `LZ77_SSS_LCE_DIR` | the directory of the lce sources (default: `external/lce`) |
+- [lce](https://github.com/LukasNalbach/lce), with the patch in [patches/](patches/)
+- [compact-texts](https://github.com/LukasNalbach/compact-texts)
+- [string-utils](https://github.com/LukasNalbach/string-utils), which contains the build settings, helpers and further
+  third-party libraries
 
-The other options (`LZ77_SSS_MARCH_NATIVE`, `LZ77_SSS_MARCH` for binaries that run on other CPUs,
-`LZ77_SSS_STATIC_RUNTIME`, `LZ77_SSS_USE_MALLOC_COUNT`, ...) and the environment variables are described in
-[string-utils](https://github.com/LukasNalbach/string-utils#options-and-environment-variables) (with the prefix
-`LZ77_SSS`).
+| Option | Default | Description |
+| --- | --- | --- |
+| `LZ77_SSS_BUILD_CLI` | `ON` | build the command-line tools |
+| `LZ77_SSS_BUILD_TESTS` | `ON` | build the tests |
+| `LZ77_SSS_ENABLE_LTO` | `OFF` | link-time optimization of the executables |
+| `LZ77_SSS_LCE_DIR` | `external/lce` | the directory of the lce sources |
+
+The [README of string-utils](https://github.com/LukasNalbach/string-utils#options-and-environment-variables) describes
+further options and environment variables. Examples are `LZ77_SSS_MARCH_NATIVE`, `LZ77_SSS_MARCH` (for programs that run
+on other CPUs), `LZ77_SSS_STATIC_RUNTIME` and `LZ77_SSS_USE_MALLOC_COUNT`.
 
 ### macOS
 
-Apple Clang has no OpenMP runtime; install LLVM's `libomp` and the build tools with [Homebrew](https://brew.sh) (the
-compiler comes with Xcode or the Command Line Tools, version 26 or later, `xcode-select --install`):
+Apple Clang does not include an OpenMP runtime. Install LLVM's `libomp` and the build tools with
+[Homebrew](https://brew.sh):
 
 ```shell
 brew install cmake ninja libomp
 ```
 
-Then build as above. CMake finds `libomp` in Homebrew or MacPorts, or in the prefix given with
-`-DOpenMP_ROOT=<prefix>`; see [string-utils](https://github.com/LukasNalbach/string-utils#macos) for the details and the
-differences from Linux. Tested on Apple silicon with Apple Clang 21 (macOS 26).
+The compiler is part of Xcode and of the Command Line Tools, which `xcode-select --install` installs. Version 26 or
+later is required.
+
+Then build as described above. CMake finds `libomp` if it was installed with Homebrew or MacPorts. For any other
+installation, pass its directory with `-DOpenMP_ROOT=<prefix>`. The README of
+[string-utils](https://github.com/LukasNalbach/string-utils#macos) describes the differences from Linux. The build was
+tested on Apple silicon with Apple Clang 21 (macOS 26).
 
 ## Command-line tools
 
-**lz77-sss** computes and decodes factorizations. Its first argument is the mode; `lz77-sss <mode> -h` prints the options
-of a mode, and `-t` sets the number of threads.
+### lz77-sss
+
+The first argument of `lz77-sss` is the mode. `lz77-sss <mode> -h` prints the options of a mode.
 
 | Mode | Description |
 | --- | --- |
-| `aprx` | writes an approximation of the LZ77 factorization of a file to `<input_file>.lz77-aprx` |
-| `exact` | writes the exact factorization to `<input_file>.lz77-exact`, computed without interval samples |
-| `exact-samples` | writes the exact factorization to `<input_file>.lz77-exact`, computed with interval samples |
+| `aprx` | writes an approximation of the factorization to `<input_file>.lz77-aprx` |
+| `exact` | writes the exact factorization to `<input_file>.lz77-exact` |
+| `exact-samples` | writes the exact factorization to the same file, but computes it with interval samples |
 | `decode` | writes the text of a factorization |
 
 ```shell
@@ -79,15 +88,20 @@ lz77-sss exact -t 8 text.txt
 lz77-sss decode text.txt.lz77-exact text.out
 ```
 
-In the first three modes, `-enc` selects how the text is stored in memory, and `-fasta` stores the header lines of a
-FASTA file separately.
+The option `-t` sets the number of threads. In the first three modes, `-enc` selects how the text is stored in memory,
+and `-fasta` stores the header lines of a FASTA file separately.
 
-**ssszip** compresses a file into `<input_file>.ssszip.<postcompressor>` and decompresses it with `-d`. `-pc` selects the
-postcompressor (default: [bsc](https://github.com/IlyaGrebnov/libbsc)), which has to be installed.
+### ssszip
+
+`ssszip` compresses a file into `<input_file>.ssszip.<postcompressor>` and decompresses it with `-d`:
 
 ```shell
 ssszip -t 8 text.txt
 ```
+
+It first computes an LZ77 factorization and then compresses the result with another compressor, the postcompressor. The
+option `-pc` selects the postcompressor (default: [bsc](https://github.com/IlyaGrebnov/libbsc)), which has to be
+installed.
 
 ## C++ usage
 
@@ -100,6 +114,8 @@ set(LZ77_SSS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(lz77_sss/ EXCLUDE_FROM_ALL)
 target_link_libraries(<your_target> PRIVATE lz77_sss)
 ```
+
+### Text of bytes
 
 ```c++
 #include <lz77_sss/inst.hpp>
@@ -138,11 +154,18 @@ int main()
 }
 ```
 
-`factorize_approximate` and `factorize_exact` also take a pointer to signed or unsigned integers of 1, 4 or 8 bytes, or
-one of the text types `lz77_sss::int_direct_text` (4 bytes per symbol), `lz77_sss::int64_direct_text` (8 bytes),
-`lz77_sss::int_packed_text` (ceil(log2 sigma) bits) and `lz77_sss::int_split_text` (fewer bits for frequent symbols).
+### Text of integers and compact texts
+
+`factorize_approximate` and `factorize_exact` also take a pointer to signed or unsigned integers of 1, 4 or 8 bytes.
+Alternatively, they take one of these text types:
+
+- `lz77_sss::int_direct_text` stores 4 bytes per symbol.
+- `lz77_sss::int64_direct_text` stores 8 bytes per symbol.
+- `lz77_sss::int_packed_text` stores ceil(log2 sigma) bits per symbol, where sigma is the alphabet size.
+- `lz77_sss::int_split_text` stores fewer bits for frequent symbols.
+
 If `sigma` is given, all values have to be smaller than `sigma`. The exact factorization may change the input while it
-runs and restores it before it returns.
+runs, and it restores the input before it returns.
 
 ```c++
 #include <lz77_sss/inst.hpp>
@@ -171,9 +194,13 @@ int main()
 build/tests/test-lz77-sss
 ```
 
-The other tests in `build/tests/` check the range data structures, the Rabin-Karp fingerprints and the sample index.
-They check random inputs: at most `LZ77_SSS_TEST_SECONDS` seconds (default 10) or `LZ77_SSS_TEST_ITERATIONS` inputs
-(default 1000) per function. A failed test prints its seed; `LZ77_SSS_TEST_SEED=<seed>` repeats its inputs.
+The other tests in `build/tests/` check the range data structures, the Rabin-Karp fingerprints and the sample index. All
+tests use random inputs. These environment variables control them:
+
+- `LZ77_SSS_TEST_SECONDS`: the maximum time per function in seconds (default: 10)
+- `LZ77_SSS_TEST_ITERATIONS`: the maximum number of inputs per function (default: 1000)
+- `LZ77_SSS_TEST_SEED`: the seed of the inputs. A failed test prints its seed; run the test with this seed to repeat its
+  inputs.
 
 ## References
 
