@@ -1,12 +1,14 @@
-The command-line tools of lz77-sss (`lz77-sss` and `ssszip`) as executables. `ssszip` compresses a file with an LZ77 factorization and a general-purpose compressor such as bsc or xz, which has to be installed.
+This release contains the command-line programs `lz77-sss` and `ssszip` for Linux, Windows and macOS.
 
-**Files**
+`ssszip` compresses a file in two steps: it first computes an LZ77 factorization of the file, and it then compresses this factorization with another compression program, for example bsc or xz. Please install this compression program before you use `ssszip`. You do not have to install any other software.
 
-- `linux`: run on any x86-64 Linux
-- `windows`: run on Windows 10 or later
-- `darwin`: run on macOS 15 or later, `arm64` on Apple silicon and `x86_64` on Intel; if macOS blocks the downloaded executables, unblock them with `xattr -d com.apple.quarantine <file>`
-- `x86-64-v3`: for CPUs with AVX2 (Intel since 2013, AMD since 2017)
-- `x86-64-v2`: for older CPUs
-- `source`: the sources (commit @COMMIT@) with all submodules
+**Which file to download**
 
-Except for the compressor that `ssszip` calls, nothing needs to be installed. The licenses are in `licenses/` of each package, and `SHA256SUMS` lists the checksums.
+- **Linux:** The files with `linux` in their name work on every x86-64 distribution.
+- **Windows:** The files with `windows` in their name work on Windows 10 and later versions.
+- **macOS:** The files with `darwin` in their name work on macOS 15 and later versions. Download the file with `arm64` for a Mac with Apple silicon and the file with `x86_64` for a Mac with an Intel processor. If macOS blocks a program after the download, run `xattr -d com.apple.quarantine <program>` in a terminal.
+- **Source code:** The file with `source` in its name contains the source code of this release (commit @COMMIT@) and of all submodules.
+
+There are two versions for Linux and Windows. Download `x86-64-v3` if your processor supports AVX2. Most Intel processors since 2013 and most AMD processors since 2017 support it. Download `x86-64-v2` if your processor is older.
+
+The folder `licenses/` in each package contains the licenses of the libraries that the programs use.
